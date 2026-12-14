@@ -1,0 +1,51 @@
+name: Build VoiceRead AI APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Download Sherpa-ONNX Engine & Hindi Models
+        run: |
+          mkdir -p app/libs
+          mkdir -p app/src/main/assets/male
+          mkdir -p app/src/main/assets/female
+
+          curl -L -o app/libs/sherpa-onnx.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.10.30/sherpa-onnx-1.10.30.aar
+
+          curl -L -o male.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-hi_IN-pratham-medium.tar.bz2
+          tar -xjf male.tar.bz2 -C app/src/main/assets/male --strip-components=1
+
+          curl -L -o female.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-hi_IN-priyamvada-medium.tar.bz2
+          tar -xjf female.tar.bz2 -C app/src/main/assets/female --strip-components=1
+
+          rm -f male.tar.bz2 female.tar.bz2
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceRead-AI-Offline-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
